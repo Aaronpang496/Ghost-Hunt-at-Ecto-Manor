@@ -27,7 +27,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
 }
 .hidden { display: none !important; }
 
-/* HUD */
 #hudLayer { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
 #hudTopLeft { position: absolute; top: 12px; left: 14px; display: flex; flex-direction: column; gap: 6px; }
 .hp-cluster { display: flex; align-items: center; gap: 8px; }
@@ -67,7 +66,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
   transition: width 0.08s linear;
 }
 
-/* Touch Controls - iOS Optimized */
 #touchControlsLayer { position: absolute; inset: 0; pointer-events: none; z-index: 25; }
 .stick-base {
   position: absolute; width: 120px; height: 120px; border-radius: 999px;
@@ -147,7 +145,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
 #btnA.pressed { background: radial-gradient(circle, #eab308, #854d0e); box-shadow: 0 0 16px #fef08a; }
 #btnB.pressed { background: radial-gradient(circle, #22c55e, #14532d); box-shadow: 0 0 16px #86efac; }
 
-/* Modals */
 .modal-screen {
   position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -205,7 +202,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
   pointer-events: none; z-index: 30; white-space: nowrap;
 }
 
-/* Floor Select Grid */
 .floor-grid {
   display: grid; grid-template-columns: repeat(5, 1fr);
   gap: 8px; margin: 14px 0;
@@ -240,7 +236,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
 .floor-tile .sub { font-family: 'Fredoka', sans-serif; font-size: 8px; color: #94a3b8; margin-top: 2px; }
 .floor-tile.locked .sub { color: #64748b; }
 
-/* Bestiary / Ghost Encyclopedia */
 .bestiary-grid {
   display: grid; grid-template-columns: repeat(2, 1fr);
   gap: 10px; margin: 12px 0;
@@ -271,18 +266,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
   font-size: 9px; color: #94a3b8;
 }
 .ghost-card .gstats strong { color: #f8fafc; }
-.ghost-card .undiscovered-label {
-  position: absolute; inset: 0;
-  display: flex; align-items: center; justify-content: center;
-  font-family: 'Bungee', sans-serif; font-size: 14px;
-  color: #64748b; letter-spacing: 0.1em;
-}
-.bestiary-stats {
-  display: flex; justify-content: space-around;
-  background: rgba(10, 6, 22, 0.85); border: 1.5px solid #4c1d95;
-  border-radius: 12px; padding: 10px; margin-bottom: 10px;
-  font-size: 12px;
-}
 
 @media (max-width: 680px) {
   #minimapWrapper { width: 124px; height: 94px; }
@@ -378,7 +361,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
   </div>
 </div>
 
-<!-- Dual Scream Map Modal -->
 <div id="dualScreamModal" class="hidden modal-screen">
   <div class="gothic-panel" style="border-color:#38bdf8; max-width:520px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -402,7 +384,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
   </div>
 </div>
 
-<!-- Bestiary Modal -->
 <div id="bestiaryModal" class="hidden modal-screen">
   <div class="gothic-panel" style="max-width:620px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -422,7 +403,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
   </div>
 </div>
 
-<!-- Floor Select Menu Modal -->
 <div id="floorSelectModal" class="hidden modal-screen">
   <div class="gothic-panel" style="max-width:620px;">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
@@ -445,7 +425,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
   </div>
 </div>
 
-<!-- Start Screen -->
 <div id="startModal" class="modal-screen">
   <div class="gothic-panel" style="text-align:center;">
     <div style="font-size:11px; font-weight:700; color:#4ade80; letter-spacing:0.2em; margin-bottom:4px;">POLTERGUST G-00 ONLINE</div>
@@ -472,7 +451,6 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
   </div>
 </div>
 
-<!-- End Modal -->
 <div id="endModal" class="hidden modal-screen">
   <div class="gothic-panel" style="text-align:center;">
     <div id="endSubtitle" style="font-size:12px; font-weight:700; color:#4ade80; letter-spacing:0.18em; margin-bottom:4px;">FLOOR CLEARED!</div>
@@ -496,84 +474,9 @@ canvas#gameCanvas { display: block; width: 100%; height: 100%; touch-action: non
 </div>
 
 <script>
-/**
- * GHOST HUNT AT ECTO MANOR
- * - iOS-optimized touch controls (dual event listeners)
- * - Ghost Bestiary (encyclopedia of seen/captured ghosts)
- * - 10+ ghost types including Superman, Phantom, Wraith, Specter, Banshee, Reaper
- * - 3 Boss variants (every 10 floors)
- * - Save system, floor select, big maps, puzzles, UV secrets
- */
-
-// =========================================================================
-// 1. AUDIO ENGINE
-// =========================================================================
-class MansionAudio {
-  constructor() { this.ctx = null; this.muted = false; this.motorOsc = null; this.motorGain = null; }
-  init() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) {
-        this.ctx = new AC();
-        this.motorOsc = this.ctx.createOscillator();
-        this.motorGain = this.ctx.createGain();
-        this.motorOsc.type = 'sawtooth';
-        this.motorOsc.frequency.value = 95;
-        this.motorGain.gain.value = 0.0001;
-        const lpf = this.ctx.createBiquadFilter();
-        lpf.type = 'lowpass'; lpf.frequency.value = 340;
-        this.motorOsc.connect(lpf); lpf.connect(this.motorGain);
-        this.motorGain.connect(this.ctx.destination);
-        this.motorOsc.start();
-      }
-    }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
-  }
-  updateMotor(mode, tugging = false) {
-    if (!this.ctx || !this.motorGain) return;
-    const now = this.ctx.currentTime;
-    if (this.muted || mode === 'OFF') {
-      this.motorGain.gain.setTargetAtTime(0.0001, now, 0.05);
-    } else if (mode === 'VACUUM') {
-      const freq = tugging ? 165 + Math.sin(now * 36) * 28 : 112;
-      this.motorOsc.frequency.setTargetAtTime(freq, now, 0.04);
-      this.motorGain.gain.setTargetAtTime(tugging ? 0.14 : 0.075, now, 0.04);
-    } else if (mode === 'BLOW') {
-      this.motorOsc.frequency.setTargetAtTime(195, now, 0.04);
-      this.motorGain.gain.setTargetAtTime(0.07, now, 0.04);
-    }
-  }
-  playTone(type, f1, f2, dur, vol = 0.16) {
-    if (this.muted || !this.ctx) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(f1, now);
-    osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
-    g.gain.setValueAtTime(vol, now);
-    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
-    osc.connect(g); g.connect(this.ctx.destination);
-    osc.start(now); osc.stop(now + dur + 0.02);
-  }
-  playStrobulb() { this.playTone('sine', 1550, 240, 0.2, 0.24); }
-  playSlam() { this.playTone('square', 160, 38, 0.3, 0.28); }
-  playCapture() { this.playTone('triangle', 320, 1320, 0.34, 0.24); }
-  playCoin() { this.playTone('sine', 988, 1480, 0.16, 0.14); }
-  playDoor() { this.playTone('triangle', 140, 220, 0.18, 0.18); }
-  playHurt() { this.playTone('sawtooth', 150, 48, 0.24, 0.22); }
-  playKey() { this.playTone('triangle', 660, 1320, 0.25, 0.2); }
-  playBoss() { this.playTone('sawtooth', 80, 200, 0.5, 0.3); }
-}
-const sfx = new MansionAudio();
-
-// =========================================================================
-// 2. SAVE & BESTIARY SYSTEM
-// =========================================================================
 const SAVE_KEY = 'ghost_hunt_ecto_save_v3';
 const BESTIARY_KEY = 'ghost_hunt_ecto_bestiary_v3';
 
-// Ghost type definitions for Bestiary
 const GHOST_TYPES = {
   GOOB: { name: 'Goob', color: '#4ade80', desc: 'A playful green ghost. Weaves around as it chases you.', hp: 100, speed: 135, dmg: 12 },
   OOZER: { name: 'Oozer', color: '#facc15', desc: 'Slime ghost. Keeps distance and shoots acid blobs.', hp: 90, speed: 120, dmg: 12 },
@@ -637,9 +540,65 @@ function markGhostCaptured(type) {
 }
 let bestiary = loadBestiary();
 
-// =========================================================================
-// 3. VIEWPORT
-// =========================================================================
+class MansionAudio {
+  constructor() { this.ctx = null; this.muted = false; this.motorOsc = null; this.motorGain = null; }
+  init() {
+    if (!this.ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        this.ctx = new AC();
+        this.motorOsc = this.ctx.createOscillator();
+        this.motorGain = this.ctx.createGain();
+        this.motorOsc.type = 'sawtooth';
+        this.motorOsc.frequency.value = 95;
+        this.motorGain.gain.value = 0.0001;
+        const lpf = this.ctx.createBiquadFilter();
+        lpf.type = 'lowpass'; lpf.frequency.value = 340;
+        this.motorOsc.connect(lpf); lpf.connect(this.motorGain);
+        this.motorGain.connect(this.ctx.destination);
+        this.motorOsc.start();
+      }
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  updateMotor(mode, tugging = false) {
+    if (!this.ctx || !this.motorGain) return;
+    const now = this.ctx.currentTime;
+    if (this.muted || mode === 'OFF') {
+      this.motorGain.gain.setTargetAtTime(0.0001, now, 0.05);
+    } else if (mode === 'VACUUM') {
+      const freq = tugging ? 165 + Math.sin(now * 36) * 28 : 112;
+      this.motorOsc.frequency.setTargetAtTime(freq, now, 0.04);
+      this.motorGain.gain.setTargetAtTime(tugging ? 0.14 : 0.075, now, 0.04);
+    } else if (mode === 'BLOW') {
+      this.motorOsc.frequency.setTargetAtTime(195, now, 0.04);
+      this.motorGain.gain.setTargetAtTime(0.07, now, 0.04);
+    }
+  }
+  playTone(type, f1, f2, dur, vol = 0.16) {
+    if (this.muted || !this.ctx) return;
+    const now = this.ctx.currentTime;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(f1, now);
+    osc.frequency.exponentialRampToValueAtTime(f2, now + dur);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(now); osc.stop(now + dur + 0.02);
+  }
+  playStrobulb() { this.playTone('sine', 1550, 240, 0.2, 0.24); }
+  playSlam() { this.playTone('square', 160, 38, 0.3, 0.28); }
+  playCapture() { this.playTone('triangle', 320, 1320, 0.34, 0.24); }
+  playCoin() { this.playTone('sine', 988, 1480, 0.16, 0.14); }
+  playDoor() { this.playTone('triangle', 140, 220, 0.18, 0.18); }
+  playHurt() { this.playTone('sawtooth', 150, 48, 0.24, 0.22); }
+  playKey() { this.playTone('triangle', 660, 1320, 0.25, 0.2); }
+  playBoss() { this.playTone('sawtooth', 80, 200, 0.5, 0.3); }
+}
+const sfx = new MansionAudio();
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d');
 const lightCanvas = document.createElement('canvas');
@@ -658,9 +617,6 @@ window.addEventListener('resize', resizeView);
 window.addEventListener('orientationchange', () => setTimeout(resizeView, 200));
 resizeView();
 
-// =========================================================================
-// 4. GAME STATE
-// =========================================================================
 const TILE = 64;
 const ROOM_LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 const state = {
@@ -676,7 +632,7 @@ const state = {
   shake: 0, hitStop: 0, flashOverlay: 0,
   selectedFloor: 1,
   mapStyle: 'mansion',
-  slowed: 0 // Banshee slow effect
+  slowed: 0
 };
 
 const player = {
@@ -708,9 +664,6 @@ let floatingTexts = [];
 let dustMotes = [];
 let switches = [];
 
-// =========================================================================
-// 5. MAP STYLE DETERMINATION
-// =========================================================================
 function getMapStyle(floor) {
   if (floor >= 21) return 'void';
   if (floor >= 11) return 'crypt';
@@ -718,9 +671,6 @@ function getMapStyle(floor) {
 }
 function isBossFloor(floor) { return floor % 10 === 0; }
 
-// =========================================================================
-// 6. PROCEDURAL MANSION GENERATOR
-// =========================================================================
 function buildMansionFloor(floorNum) {
   state.mapStyle = getMapStyle(floorNum);
   const isBoss = isBossFloor(floorNum);
@@ -994,7 +944,6 @@ function populateMansionDecor(room, idx, floorNum) {
 
 function spawnGhostsForFloor(floorNum, isBoss) {
   const ghostPlan = [];
-  // Available regular ghost types based on floor
   let regularTypes = ['GOOB', 'GOOB', 'OOZER', 'BOO'];
   if (floorNum >= 3) regularTypes.push('SUPERMAN');
   if (floorNum >= 5) regularTypes.push('PHANTOM');
@@ -1064,7 +1013,7 @@ function spawnGhostEntity(type, x, y, floorNum, isBoss = false) {
       speed: baseStats.speed * speedScale,
       stunTimer: 0, bob: Math.random() * 6,
       attackTimer: 2.0, tugDir: 1,
-      invisible: true // only visible with UV
+      invisible: true
     };
   }
   if (type === 'WRAITH') {
@@ -1149,9 +1098,6 @@ function spawnGhostEntity(type, x, y, floorNum, isBoss = false) {
   };
 }
 
-// =========================================================================
-// 7. RAYCASTING & COLLISION
-// =========================================================================
 function rebuildWallSegments() {
   wallSegments = [];
   for (let r = 0; r < ROWS; r++) {
@@ -1240,9 +1186,6 @@ function isPointInBeam(px, py, range = player.beamRange, halfSpread = player.bea
   return hit.dist >= d - 12;
 }
 
-// =========================================================================
-// 8. iOS-OPTIMIZED TOUCH CONTROLS
-// =========================================================================
 const leftStick = { active: false, touchId: null, dx: 0, dy: 0, maxR: 42 };
 const rightStick = { active: false, touchId: null, dx: 0, dy: 0, maxR: 42 };
 const keyMap = {};
@@ -1274,7 +1217,6 @@ function bindVirtualStick(zoneEl, knobEl, stickObj, onAimAngle) {
     stickObj.dx = 0; stickObj.dy = 0;
     knobEl.style.transform = 'translate(0px, 0px)';
   };
-  // TOUCH EVENTS (iOS primary)
   zoneEl.addEventListener('touchstart', (e) => {
     e.preventDefault(); sfx.init();
     const t = e.changedTouches[0];
@@ -1300,7 +1242,6 @@ function bindVirtualStick(zoneEl, knobEl, stickObj, onAimAngle) {
       if (e.changedTouches[i].identifier === stickObj.touchId) resetStick();
     }
   }, { passive: false });
-  // MOUSE (desktop fallback)
   zoneEl.addEventListener('mousedown', (e) => {
     e.preventDefault(); sfx.init();
     stickObj.active = true;
@@ -1318,7 +1259,6 @@ function bindVirtualStick(zoneEl, knobEl, stickObj, onAimAngle) {
 bindVirtualStick(leftZone, leftKnob, leftStick, false);
 bindVirtualStick(rightZone, rightKnob, rightStick, true);
 
-// iOS-friendly button wiring: uses BOTH touch AND pointer events
 function wireHoldButton(btnId, onDown, onUp) {
   const el = document.getElementById(btnId);
   let activeTouchId = null;
@@ -1333,7 +1273,6 @@ function wireHoldButton(btnId, onDown, onUp) {
     if (onUp) onUp();
   };
 
-  // Touch events (iOS primary)
   el.addEventListener('touchstart', (e) => {
     e.preventDefault(); e.stopPropagation();
     if (activeTouchId !== null) return;
@@ -1360,9 +1299,8 @@ function wireHoldButton(btnId, onDown, onUp) {
     if (onUp) onUp();
   }, { passive: false });
 
-  // Pointer events (desktop / hybrid)
   el.addEventListener('pointerdown', (e) => {
-    if (e.pointerType === 'touch') return; // handled above
+    if (e.pointerType === 'touch') return;
     down(e);
   });
   el.addEventListener('pointerup', (e) => {
@@ -1412,7 +1350,6 @@ wireHoldButton('btnX',
   null
 );
 
-// Keyboard (desktop testing)
 window.addEventListener('keydown', (e) => {
   keyMap[e.code] = true;
   if (state.screen !== 'PLAYING' && e.code !== 'Minus' && e.code !== 'KeyM') return;
@@ -1460,16 +1397,12 @@ window.addEventListener('keyup', (e) => {
   if (e.code === 'KeyF') document.getElementById('btnX').classList.remove('pressed');
 });
 
-// Prevent iOS default gestures on canvas
 canvas.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
 canvas.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 document.body.addEventListener('touchmove', (e) => {
   if (e.target.tagName !== 'BUTTON') e.preventDefault();
 }, { passive: false });
 
-// =========================================================================
-// 9. GAMEPLAY ACTIONS
-// =========================================================================
 function releaseStrobulb() {
   if (!player.strobeCharging || state.screen !== 'PLAYING') {
     player.strobeCharging = false; player.strobeCharge = 0; return;
@@ -1494,7 +1427,6 @@ function releaseStrobulb() {
 
   let hitGhost = false;
   for (const g of ghosts) {
-    // Phantoms need UV to be stunned
     if (g.type === 'PHANTOM' && !player.darkLight && g.stunTimer <= 0) continue;
     if (g.type === 'BOO' && !player.darkLight && g.stunTimer <= 0) continue;
     if (isPointInBeam(g.x, g.y, stunRange, stunAngle)) {
@@ -1666,9 +1598,6 @@ function spawnFloatingText(x, y, text, color) {
   floatingTexts.push({ x, y, text, color, life: 0.95 });
 }
 
-// =========================================================================
-// 10. MAIN UPDATE
-// =========================================================================
 function update(dt) {
   state.time += dt;
   if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 32);
@@ -1778,11 +1707,9 @@ function update(dt) {
   if (player.tetheredGhost && player.slamMeter >= 100) btnX.classList.add('slam-ready');
   else btnX.classList.remove('slam-ready');
 
-  // Update ghosts
   for (let i = ghosts.length - 1; i >= 0; i--) {
     const g = ghosts[i];
     g.bob += dt * 6;
-    // Mark as seen if close enough (or revealed by UV)
     const dx = player.x - g.x;
     const dy = player.y - g.y;
     const dist = Math.hypot(dx, dy);
@@ -1813,7 +1740,6 @@ function update(dt) {
       g.teleportTimer -= dt;
       if (g.teleportTimer <= 0 && dist < 400) {
         g.teleportTimer = 3 + Math.random() * 2;
-        // Teleport to a random spot near player
         const tAng = Math.random() * Math.PI * 2;
         const tDist = 120 + Math.random() * 150;
         const nx = player.x + Math.cos(tAng) * tDist;
@@ -1840,7 +1766,6 @@ function update(dt) {
         }
       }
     } else if (g.type === 'BANSHEE') {
-      // Keep distance
       if (dist < 180) moveWithSlide(g, -Math.cos(ang) * g.speed * dt, -Math.sin(ang) * g.speed * dt);
       else if (dist > 280) moveWithSlide(g, Math.cos(ang) * g.speed * dt, Math.sin(ang) * g.speed * dt);
       g.wailTimer -= dt;
@@ -1897,7 +1822,6 @@ function update(dt) {
     }
   }
 
-  // Projectiles
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const pr = projectiles[i];
     pr.life -= dt;
@@ -1920,7 +1844,6 @@ function update(dt) {
     }
   }
 
-  // Pickups
   for (let i = pickups.length - 1; i >= 0; i--) {
     const pk = pickups[i];
     pk.bob += dt * 5;
@@ -2039,9 +1962,6 @@ function updateActionPrompt() {
   promptEl.classList.add('hidden');
 }
 
-// =========================================================================
-// 11. RENDERING
-// =========================================================================
 function render() {
   ctx.fillStyle = state.mapStyle === 'void' ? '#0a0418' : state.mapStyle === 'crypt' ? '#0a0810' : '#07050f';
   ctx.fillRect(0, 0, viewW, viewH);
@@ -2372,7 +2292,6 @@ function drawHunter() {
 }
 
 function drawGhost(g) {
-  // Phantoms invisible without UV
   if (g.invisible && !player.darkLight && g.stunTimer <= 0) return;
 
   ctx.save();
@@ -2388,7 +2307,6 @@ function drawGhost(g) {
   const r = g.radius;
 
   if (g.isBoss) {
-    // Boss: larger, with crown
     ctx.beginPath();
     ctx.arc(0, -2, r, Math.PI, 0);
     ctx.lineTo(r, r * 0.85);
@@ -2396,7 +2314,6 @@ function drawGhost(g) {
     ctx.lineTo(-r, r * 0.85);
     ctx.closePath();
     ctx.fill();
-    // Crown
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
     ctx.moveTo(-r * 0.6, -r - 2);
@@ -2409,7 +2326,6 @@ function drawGhost(g) {
     ctx.closePath();
     ctx.fill();
   } else if (g.type === 'SUPERMAN') {
-    // Superman ghost with cape
     ctx.beginPath();
     ctx.arc(0, -2, r, Math.PI, 0);
     ctx.lineTo(r, r * 0.85);
@@ -2417,7 +2333,6 @@ function drawGhost(g) {
     ctx.lineTo(-r, r * 0.85);
     ctx.closePath();
     ctx.fill();
-    // Cape
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
     ctx.moveTo(-r * 0.5, 0);
@@ -2431,13 +2346,11 @@ function drawGhost(g) {
     ctx.lineTo(r * 0.3, r * 0.7);
     ctx.closePath();
     ctx.fill();
-    // "S" emblem
     ctx.fillStyle = '#fde047';
     ctx.beginPath();
     ctx.arc(0, -2, r * 0.3, 0, Math.PI * 2);
     ctx.fill();
   } else if (g.type === 'REAPER') {
-    // Reaper with scythe shape
     ctx.beginPath();
     ctx.arc(0, -2, r, Math.PI, 0);
     ctx.lineTo(r, r * 0.85);
@@ -2445,13 +2358,11 @@ function drawGhost(g) {
     ctx.lineTo(-r, r * 0.85);
     ctx.closePath();
     ctx.fill();
-    // Hood
     ctx.fillStyle = '#1e293b';
     ctx.beginPath();
     ctx.arc(0, -r * 0.5, r * 0.7, Math.PI, 0);
     ctx.fill();
   } else if (g.type === 'BANSHEE') {
-    // Banshee with flowing hair
     ctx.beginPath();
     ctx.arc(0, -2, r, Math.PI, 0);
     ctx.lineTo(r, r * 0.85);
@@ -2459,7 +2370,6 @@ function drawGhost(g) {
     ctx.lineTo(-r, r * 0.85);
     ctx.closePath();
     ctx.fill();
-    // Flowing hair strands
     ctx.strokeStyle = col;
     ctx.lineWidth = 2;
     for (let i = 0; i < 5; i++) {
@@ -2470,7 +2380,6 @@ function drawGhost(g) {
       ctx.stroke();
     }
   } else if (g.type === 'WRAITH') {
-    // Wraith with ethereal trail
     ctx.globalAlpha = 0.85;
     ctx.beginPath();
     ctx.arc(0, -2, r, Math.PI, 0);
@@ -2481,7 +2390,6 @@ function drawGhost(g) {
     ctx.fill();
     ctx.globalAlpha = 1;
   } else {
-    // Standard ghost shape
     ctx.beginPath();
     ctx.arc(0, -2, r, Math.PI, 0);
     ctx.lineTo(r, r * 0.85);
@@ -2491,7 +2399,6 @@ function drawGhost(g) {
     ctx.fill();
   }
 
-  // Ghost Face
   ctx.shadowBlur = 0;
   ctx.fillStyle = '#ffffff';
   ctx.beginPath();
@@ -2506,7 +2413,6 @@ function drawGhost(g) {
   }
   ctx.restore();
 
-  // Health gauge
   if (g.stunTimer > 0 || g.hp < g.maxHp) {
     ctx.save();
     const gx = g.x;
@@ -2659,9 +2565,6 @@ function drawPickup(pk) {
   ctx.restore();
 }
 
-// =========================================================================
-// 12. MINIMAP
-// =========================================================================
 function renderBlueprintMinimap(mCtx, w, h, showAll) {
   mCtx.clearRect(0, 0, w, h);
   mCtx.fillStyle = 'rgba(26, 16, 48, 0.92)';
@@ -2721,9 +2624,6 @@ function renderBlueprintMinimap(mCtx, w, h, showAll) {
   mCtx.restore();
 }
 
-// =========================================================================
-// 13. HUD & MODALS
-// =========================================================================
 function updateHudDisplay() {
   const hpEl = document.getElementById('hudHpText');
   const heartEl = document.getElementById('hudHeartIcon');
@@ -2764,12 +2664,10 @@ document.getElementById('muteToggleBtn').addEventListener('click', (e) => {
   e.target.textContent = sfx.muted ? 'SFX OFF' : 'SFX ON';
 });
 
-// Bestiary
 function drawGhostPortrait(cvs, type) {
   const c = cvs.getContext('2d');
   const w = cvs.width, h = cvs.height;
   c.clearRect(0, 0, w, h);
-  // Background
   const grad = c.createRadialGradient(w/2, h/2, 10, w/2, h/2, w/2);
   grad.addColorStop(0, 'rgba(88, 28, 135, 0.4)');
   grad.addColorStop(1, 'rgba(15, 10, 28, 0.9)');
@@ -2861,7 +2759,6 @@ function openBestiary() {
     card.appendChild(cvs);
     if (seen) drawGhostPortrait(cvs, t);
     else {
-      // Draw silhouette
       const c = cvs.getContext('2d');
       c.fillStyle = 'rgba(15, 10, 28, 0.9)';
       c.fillRect(0, 0, 120, 120);
@@ -2905,7 +2802,6 @@ document.getElementById('bestiaryBtn').addEventListener('click', (e) => {
 document.getElementById('closeBestiaryBtn').addEventListener('click', closeBestiary);
 document.getElementById('closeBestiaryBtn2').addEventListener('click', closeBestiary);
 
-// Floor Select
 function buildFloorGrid() {
   const container = document.getElementById('floorGridContainer');
   container.innerHTML = '';
@@ -3003,13 +2899,13 @@ function startNewFloor(resetRun = false) {
 
 document.getElementById('startHuntBtn').addEventListener('click', () => {
   sfx.init();
+  document.getElementById('startModal').classList.add('hidden');
   toggleFloorSelect();
 });
 document.getElementById('nextFloorBtn').addEventListener('click', () => {
   startNewFloor(state.hp <= 0);
 });
 
-// Init
 const initSave = loadSave();
 if (initSave) {
   state.floor = initSave.floor || 1;
